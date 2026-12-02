@@ -1,0 +1,11 @@
+# antigravity-sni-proxy start
+127.0.0.2 aicode.googleapis.com
+127.0.0.2 daily-cloudcode-pa.googleapis.com
+127.0.0.2 cloudcode-pa.googleapis.com
+127.0.0.2 generativelanguage.googleapis.com
+127.0.0.2 oauth2.googleapis.com
+127.0.0.2 www.googleapis.com
+127.0.0.2 play.googleapis.com
+127.0.0.2 lh3.googleusercontent.com
+127.0.0.2 storage.googleapis.com
+# antigravity-sni-proxy end

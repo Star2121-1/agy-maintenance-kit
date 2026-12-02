@@ -1,0 +1,16 @@
+app/
+backup/
+proxy/
+node_modules/
+__pycache__/
+*.log
+*.pid
+*.exe
+*.dll
+*.bin
+*.bak
+*.bak-*
+.env
+.env.*
+ProxySettings.json
+hosts
