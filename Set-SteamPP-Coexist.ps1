@@ -22,3 +22,4 @@ $next = $text -replace '"SystemProxyIp":\s*"[^"]*"', '"SystemProxyIp": "127.0.0.
 Write-Output 'Steam++ SystemProxyIp = 127.0.0.1'
 Write-Output 'SNI relay listens on 127.0.0.2:443; both can coexist.'
 Write-Output 'Start Steam++, enable acceleration, then start Antigravity.'
+Write-Output 'If Steam++ listens on 444 instead of 443, run Start-SteamPP-Bridge.ps1.'

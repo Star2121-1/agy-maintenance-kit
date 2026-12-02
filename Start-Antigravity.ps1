@@ -129,6 +129,15 @@ try {
     Ensure-SniHosts
     Start-SniProxy
 
+    $bridgeStarter = Join-Path $Root 'Start-SteamPP-Bridge.ps1'
+    if (Test-Path -LiteralPath $bridgeStarter) {
+        try {
+            & $bridgeStarter | ForEach-Object { Write-Log $_ }
+        } catch {
+            Write-Log "Steam++ bridge: $_"
+        }
+    }
+
     Get-Process -ErrorAction SilentlyContinue -Name Antigravity, language_server | Stop-Process -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 1
 

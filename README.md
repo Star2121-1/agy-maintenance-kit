@@ -8,6 +8,7 @@
 - 登录状态检查异常
 - API 请求出现地域相关错误
 - 本地 SNI 转发与 Steam++（Watt Toolkit）的 443 端口冲突
+- Steam++ 在 443 被占用时回退到 444，导致 hosts 指向空端口
 - hosts 被其他网络工具改写后失效
 
 > 本仓库仅用于个人环境维护、故障复现和技术学习。
@@ -41,6 +42,8 @@
 ├─ patch-language-server.py
 ├─ sni-proxy.js
 ├─ hosts-guard.ps1
+├─ steampp-port-bridge.js
+├─ Start-SteamPP-Bridge.ps1
 ├─ Set-SteamPP-Coexist.ps1
 ├─ examples\
 │  └─ hosts.antigravity.example
@@ -124,6 +127,18 @@ Steam++ 默认监听 `0.0.0.0:443`，会占用所有 IPv4 地址的 443 端口�
 ### 5. hosts 被改写
 
 Steam++ 或其他网络工具会重写 hosts。`hosts-guard.ps1` 会在 Antigravity 运行期间每 5 秒检查一次，缺失时自动补回 Antigravity 段。
+
+### 6. Steam++ 回退到 444
+
+如果 Steam++ 启动时 443 已被占用，它可能监听 `127.0.0.1:444`。hosts 只能写 IP，不能写端口，所以访问会走到 `127.0.0.1:443` 并失败。
+
+`steampp-port-bridge.js` 在本地建立：
+
+```text
+127.0.0.1:443  ->  127.0.0.1:444
+```
+
+不关闭 Steam++ 或 Antigravity 也能恢复访问。`Start-Antigravity.ps1` 和 `hosts-guard.ps1` 会自动检测并启动它。
 
 ## 复刻流程
 
@@ -294,7 +309,8 @@ netstat -ano | Select-String ":443\s" | Select-String "LISTENING"
 期望看到：
 
 ```text
-127.0.0.1:443   Steam++
+127.0.0.1:443   Steam++（或本地 bridge）
+127.0.0.1:444   Steam++ 在 443 被占用时的回退端口
 127.0.0.2:443   SNI 转发
 ```
 
@@ -309,6 +325,43 @@ netstat -ano | Select-String ":443\s" | Select-String "LISTENING"
 退出 Antigravity -> 开 Steam++ 加速 -> 再启动 Antigravity
 ```
 
+#### Steam++ 退到 444 时
+
+如果 Steam++ 启动时发现 443 已被占用，它可能监听 `127.0.0.1:444`。
+但 hosts 只能写 IP，不能写端口，所以访问会走到 `127.0.0.1:443`，表现为连接失败。
+
+这时不需要关闭 Steam++ 或 Antigravity，运行本地桥接：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-SteamPP-Bridge.ps1
+```
+
+桥接只监听本机回环地址：
+
+```text
+127.0.0.1:443  ->  127.0.0.1:444
+```
+
+`Start-Antigravity.ps1` 和 `hosts-guard.ps1` 会自动检测并启动它。
+Steam++ 停止后，桥接在检测不到 444 上游时会自动退出。
+
+验证：
+
+```powershell
+curl.exe -I --ssl-no-revoke --max-time 15 https://github.com
+```
+
+期望返回 `200` 或 `301`。
+
+注意：Steam++ 只对它在 hosts 里写出的域名生效。如果 Steam 商店/社区域名没有出现在 `# Steam++` 段中，需要在 Steam++ 的“网络加速”项目里勾选对应项，否则这些域名仍然直连。
+
+如果 `gh` 或 `git` 报 `certificate signed by unknown authority`，是因为 Steam++ 对 GitHub 做了本地 TLS 代理，而 Go/Git 不信任它的证书。给命令设置本地代理即可绕过 hosts：
+
+```powershell
+$env:HTTPS_PROXY = 'http://127.0.0.1:17897'
+$env:HTTP_PROXY = 'http://127.0.0.1:17897'
+```
+
 ### 6. 启动
 
 ```powershell
@@ -320,6 +373,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Antigravity.ps1
 - 可选调用 `proxy\Start-Proxy.ps1`
 - 检查并补 hosts 段
 - 启动 `sni-proxy.js`
+- 检测并启动 Steam++ 443 -> 444 桥接（如果 Steam++ 在 444）
 - 启动 `hosts-guard.ps1`
 - 用本地代理和中文参数启动 Antigravity
 

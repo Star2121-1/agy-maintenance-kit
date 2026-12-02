@@ -34,6 +34,31 @@ function Get-Block {
         "`r`n# antigravity-sni-proxy end`r`n"
 }
 
+function Test-LocalPort {
+    param([int]$Port)
+    $client = New-Object Net.Sockets.TcpClient
+    try {
+        $client.Connect('127.0.0.1', $Port)
+        return $true
+    } catch {
+        return $false
+    } finally {
+        $client.Dispose()
+    }
+}
+
+function Start-BridgeIfNeeded {
+    $starter = Join-Path $Root 'Start-SteamPP-Bridge.ps1'
+    if (-not (Test-Path -LiteralPath $starter)) { return }
+    if (Test-LocalPort 443) { return }
+    if (-not (Test-LocalPort 444)) { return }
+    try {
+        & $starter | ForEach-Object { Write-Log $_ }
+    } catch {
+        Write-Log "Steam++ bridge: $_"
+    }
+}
+
 $block = Get-Block
 $idle = 0
 
@@ -64,5 +89,6 @@ while ($true) {
         Write-Log "hosts update failed: $($_.Exception.Message)"
     }
 
+    Start-BridgeIfNeeded
     Start-Sleep -Seconds 5
 }

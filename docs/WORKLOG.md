@@ -118,6 +118,28 @@ curl.exe -s -o NUL -w "%{http_code}`n" --max-time 20 `
 4. 客户端退出约 30 秒后自动结束。
 5. 实测手动删除 hosts 段后，7 秒内恢复。
 
+### 阶段 6：Steam++ 回退端口桥接
+
+实际测试发现：如果 Antigravity 的 SNI 中转先占用了 443，Steam++ 启动加速时可能退到 `127.0.0.1:444`，但 hosts 仍然只能指向 `127.0.0.1`，导致访问失败。
+
+处理方式：
+
+1. 新增 `steampp-port-bridge.js`。
+2. 监听 `127.0.0.1:443`，转发到 `127.0.0.1:444`。
+3. 新增 `Start-SteamPP-Bridge.ps1`，只在 443 空闲且 444 存在时启动。
+4. `Start-Antigravity.ps1` 和 `hosts-guard.ps1` 自动检测并启动桥接。
+5. 上游 444 消失后，桥接自动退出。
+
+验证：
+
+```powershell
+curl.exe -I --ssl-no-revoke --max-time 15 https://github.com
+```
+
+结果：`HTTP/1.1 200 OK`，响应头包含 `Server: WattToolkit`。
+
+注意：Steam++ 只代理它写进 hosts 的域名。实测当前 hosts 段包含 GitHub、HuggingFace、Docker、GreasyFork 等；Steam 商店/社区域名没有出现，说明对应加速项未勾选，访问这些域名仍会直连。
+
 ## 关键决策
 
 | 决策 | 原因 |
@@ -125,6 +147,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" --max-time 20 `
 | 使用字节签名而不是固定偏移 | 版本更新后偏移会变化，签名更稳，误匹配时能拒绝 |
 | SNI 转发使用独立回环地址 | 避免和 Steam++ 的 443 监听直接冲突 |
 | Steam++ 改为 `127.0.0.1` | 保留它自己的 Hosts 模式，同时让出 `127.0.0.2` |
+| 443 -> 444 本地桥接 | Steam++ 在 443 被占用时会回退到 444，但 hosts 不能写端口 |
 | hosts guard 常驻客户端运行期 | Steam++ 或系统工具可能随时重写 hosts |
 | 不把语言包和二进制放进仓库 | 体积、许可证和隐私风险 |
 | 不提交日志和备份 | 日志可能包含账号、路径或令牌 |

@@ -15,6 +15,9 @@ Get-Content ".\proxy\sni-proxy.log" -Tail 20
 # guard log
 Get-Content ".\proxy\hosts-guard.log" -Tail 20
 
+# Steam++ bridge log
+Get-Content ".\proxy\steampp-bridge.log" -Tail 20
+
 # start log
 Get-Content ".\proxy\start.log" -Tail 30
 ```
@@ -29,6 +32,9 @@ Get-Content ".\proxy\start.log" -Tail 30
 | `EOF` / 请求超时 | 当前节点不可用 | 切换节点后重试，不一定是补丁问题 |
 | `hosts file is locked` | Steam++ 正在写 hosts | 等 guard 重试；持续失败则关闭 Steam++ |
 | `443` 被占用 | Steam++ 监听 `0.0.0.0:443` | 运行 `Set-SteamPP-Coexist.ps1`，把监听 IP 改为 `127.0.0.1` |
+| Steam++ 监听 `127.0.0.1:444`，但 GitHub/Steam 访问失败 | 443 已被占用，Steam++ 回退到 444；hosts 仍指向 443 | 运行 `Start-SteamPP-Bridge.ps1`，建立 443 -> 444 本地桥接 |
+| 桥接启动后立即退出 | 444 上游不存在，或 443 已被其他程序占用 | 先确认 Steam++ 加速已启动，且 `127.0.0.1:444` 在监听 |
+| `gh` / `git` 报 `certificate signed by unknown authority` | Steam++ 对 GitHub 做了本地 TLS 代理，Go/Git 不信任它的证书 | 给命令设置本地代理 `HTTPS_PROXY=http://127.0.0.1:17897`，或临时关闭 Steam++ 加速 |
 | 补丁脚本报 `signature count is not 1` | 客户端版本变化或二进制已被改过 | 不要猜偏移；更新签名或恢复原始备份 |
 | `language_server.exe not found` | 仓库没有放在 Antigravity 根目录 | 放到 `app` 同级目录，或修改脚本路径 |
 | `zh-CN pack backup not found` | 没有保存语言包备份 | 安装 usage-monitor，下载语言包，复制到 `backup\host-i18n\zh-CN.json` |
@@ -39,7 +45,8 @@ Get-Content ".\proxy\start.log" -Tail 30
 ```text
 127.0.0.1:17897   local SOCKS5 / mixed proxy
 127.0.0.2:443     local SNI relay
-127.0.0.1:443     Steam++ accelerator (after config change)
+127.0.0.1:443     Steam++ accelerator, or local bridge
+127.0.0.1:444     Steam++ accelerator fallback port
 ```
 
 不要让 Steam++ 回到 `0.0.0.0:443`，否则会和 `127.0.0.2:443` 冲突。
