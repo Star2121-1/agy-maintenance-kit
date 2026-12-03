@@ -1,5 +1,7 @@
 # Troubleshooting
 
+> 先看问题总索引：[docs/INDEX.md](INDEX.md)
+
 ## 快速检查
 
 ```powershell

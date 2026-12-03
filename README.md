@@ -10,10 +10,25 @@
 - 本地 SNI 转发与 Steam++（Watt Toolkit）的 443 端口冲突
 - Steam++ 在 443 被占用时回退到 444，导致 hosts 指向空端口
 - hosts 被其他网络工具改写后失效
+- Gemini 专用 PAC 被其他代理软件清空
+- Antigravity 节点面板按筛选结果自动选最快、阈值保持和定时监控
 
 > 本仓库仅用于个人环境维护、故障复现和技术学习。
 > 不提供账号、订阅、令牌、节点订阅或任何服务端变更。
 > 使用前请确认符合软件许可协议和所在地法律。
+
+## 问题知识库
+
+所有已处理问题都从下面这个索引进入：
+
+- [docs/INDEX.md](docs/INDEX.md)
+
+索引里按 ID、日期、类别、现象关键词和根因列出问题，并链接到对应的详细复盘。
+以后遇到问题先搜 `docs/INDEX.md`，不要从头翻聊天记录。
+
+维护规则见：
+
+- [AGENTS.md](AGENTS.md)
 
 ## 这个仓库做什么
 
@@ -37,6 +52,18 @@
 ```text
 .
 ├─ README.md
+├─ AGENTS.md
+├─ docs\
+│  ├─ INDEX.md
+│  ├─ WORKLOG.md
+│  ├─ TROUBLESHOOTING.md
+│  └─ issues\
+│     ├─ 2026-12-02-antigravity-update-recovery.md
+│     ├─ 2026-12-02-gemini-pac-routing.md
+│     ├─ 2026-12-02-steampp-443-bridge.md
+│     ├─ 2026-12-03-gemini-pac-cleared.md
+│     ├─ 2026-12-03-gemini-vbs-launch.md
+│     └─ 2026-12-03-node-panel-auto-monitor.md
 ├─ Start-Antigravity.ps1
 ├─ Post-Update.ps1
 ├─ patch-language-server.py
@@ -45,11 +72,8 @@
 ├─ steampp-port-bridge.js
 ├─ Start-SteamPP-Bridge.ps1
 ├─ Set-SteamPP-Coexist.ps1
-├─ examples\
-│  └─ hosts.antigravity.example
-└─ docs\
-   ├─ WORKLOG.md
-   └─ TROUBLESHOOTING.md
+└─ examples\
+   └─ hosts.antigravity.example
 ```
 
 ## 已验证组合

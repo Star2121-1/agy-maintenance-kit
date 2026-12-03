@@ -198,3 +198,30 @@ Windows 允许不同具体 IP 同时监听同一端口，但不允许 `0.0.0.0:4
 - https://gitlab.com/avencores/open-antigravity-patcher
 - https://github.com/QNIX-Dev/eligibility-antigravity-patcher
 - https://github.com/BeyondDimension/SteamTools
+
+## 2026-12-03 补充记录
+
+### Gemini PAC 被清空
+
+- 现象：Gemini 无法联网，`AutoConfigURL` 为空，直连超时，走 17897 返回 200。
+- 结论：Clash Verge 的系统代理管理/`proxy_guard` 覆盖了 PAC。
+- 处理：恢复 PAC，新增 `Ensure-GeminiPac.ps1` 和每分钟运行的 `Gemini PAC Guard` 计划任务。
+- 详细记录：`docs/issues/2026-12-03-gemini-pac-cleared.md`
+
+### Gemini 自启动 VBS
+
+- 现象：VBS 直接启动 PowerShell 不稳定，`ensure.log` 不更新。
+- 处理：改为 `VBS -> cmd -> PowerShell`。
+- 详细记录：`docs/issues/2026-12-03-gemini-vbs-launch.md`
+
+### 节点面板自动监控
+
+- 新增按搜索筛选测速、一次性选最快、阈值保持、定时监控和设置持久化。
+- 面板：`http://127.0.0.1:9097/ui/?v=3`
+- 详细记录：`docs/issues/2026-12-03-node-panel-auto-monitor.md`
+
+### 文档体系
+
+- 新增 `docs/INDEX.md` 作为问题总索引。
+- 新增 `AGENTS.md`，规定每次修复后必须写问题文档、更新索引、记录备选方案并推送仓库。
+- 新增问题文档目录 `docs/issues/`。
