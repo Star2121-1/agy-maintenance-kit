@@ -225,3 +225,12 @@ Windows 允许不同具体 IP 同时监听同一端口，但不允许 `0.0.0.0:4
 - 新增 `docs/INDEX.md` 作为问题总索引。
 - 新增 `AGENTS.md`，规定每次修复后必须写问题文档、更新索引、记录备选方案并推送仓库。
 - 新增问题文档目录 `docs/issues/`。
+
+## 2026-12-04 仓库自检
+
+- 派出 6 个子智能体审查安全、PowerShell、Python/JS、文档、架构和可维护性；安全审查首次空结果后已重跑。
+- 评分：安全 6、PowerShell 4、Python/JS 6、文档 7、架构 4、可维护性 5，综合约 5.3/10。
+- 修复 P0：`Post-Update.ps1` 改为 UTF-8 with BOM，PowerShell 5.1 解析恢复 0 错误。
+- 修复 P1：hosts 读取失败不再按空文件覆盖，写前备份并回读校验；SNI 握手超时清除；Steam++ 备份不覆盖；索引和文档链接修正。
+- 增加 SNI 域名白名单、SOCKS5 边界检查、客户端 SNI 超时、IPv4 监听失败退出、补丁备份哈希校验和桥接超时。
+- 详细记录：`docs/issues/2026-12-04-repo-self-review.md`、`docs/issues/2026-12-02-hosts-guard.md`。

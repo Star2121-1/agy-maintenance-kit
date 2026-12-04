@@ -16,6 +16,9 @@ def main():
         return 2
 
     path, backup = sys.argv[1], sys.argv[2]
+    if os.path.abspath(path) == os.path.abspath(backup):
+        print("backup path must differ from target file")
+        return 6
 
     with open(path, "rb") as f:
         mm = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
@@ -37,12 +40,23 @@ def main():
         return 3
 
     if not os.path.exists(backup):
-        os.makedirs(os.path.dirname(backup), exist_ok=True)
+        backup_dir = os.path.dirname(backup)
+        if backup_dir:
+            os.makedirs(backup_dir, exist_ok=True)
         shutil.copy2(path, backup)
         print(f"backup created: {backup}")
 
+    if os.path.getsize(backup) != os.path.getsize(path):
+        print("backup size does not match current file; refusing to patch")
+        return 6
+
     with open(path, "rb") as f:
         before = hashlib.sha256(f.read()).hexdigest()
+    with open(backup, "rb") as f:
+        backup_hash = hashlib.sha256(f.read()).hexdigest()
+    if backup_hash != before:
+        print("backup hash does not match current file; refusing to patch")
+        return 6
 
     offset = unpatched[0]
     with open(path, "r+b") as f:
@@ -71,7 +85,12 @@ def main():
 
     print(f"verify patched:   {ok_patched}")
     print(f"verify unpatched: {ok_unpatched}")
-    return 0 if ok_patched == 1 and ok_unpatched == 0 else 5
+    if ok_patched == 1 and ok_unpatched == 0:
+        return 0
+
+    print(f"verification failed; restoring backup: {backup}")
+    shutil.copy2(backup, path)
+    return 5
 
 
 if __name__ == "__main__":

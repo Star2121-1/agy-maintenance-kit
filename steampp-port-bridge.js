@@ -43,6 +43,14 @@ async function main() {
     const upstream = net.connect(UPSTREAM_PORT, UPSTREAM_HOST);
     client.on('error', () => upstream.destroy());
     upstream.on('error', () => client.destroy());
+    client.on('close', () => upstream.destroy());
+    upstream.on('close', () => client.destroy());
+    upstream.setTimeout(5000, () => {
+      log('upstream connection timed out');
+      upstream.destroy();
+      client.destroy();
+    });
+    upstream.on('connect', () => upstream.setTimeout(0));
     client.pipe(upstream);
     upstream.pipe(client);
   });

@@ -59,5 +59,7 @@ Get-Content ".\proxy\start.log" -Tail 30
 2. 恢复 `language_server.exe` 备份。
 3. 删除 hosts 中的 Antigravity 段。
 4. 停止 `sni-proxy.js` 和 `hosts-guard.ps1`。
-5. 恢复 Steam++ 的 `ProxySettings.json.bak-antigravity`。
+5. 恢复 Steam++ 的 `ProxySettings.json.bak-antigravity`；如果不存在，使用最近的 `ProxySettings.json.bak-antigravity-*`。
 6. 重启 Steam++。
+
+`Start-Antigravity.ps1` 和 `hosts-guard.ps1` 在改写 hosts 前会把备份写入 `proxy\hosts-backups\`。回滚时可从这里恢复最近的 hosts 备份。

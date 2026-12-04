@@ -9,6 +9,17 @@ const SOCKS_HOST = '127.0.0.1';
 const SOCKS_PORT = 17897;
 const LOG_DIR = path.join(__dirname, 'proxy');
 const LOG_FILE = path.join(LOG_DIR, 'sni-proxy.log');
+const ALLOWED_HOSTS = new Set([
+  'aicode.googleapis.com',
+  'daily-cloudcode-pa.googleapis.com',
+  'cloudcode-pa.googleapis.com',
+  'generativelanguage.googleapis.com',
+  'oauth2.googleapis.com',
+  'www.googleapis.com',
+  'play.googleapis.com',
+  'lh3.googleusercontent.com',
+  'storage.googleapis.com',
+]);
 
 fs.mkdirSync(LOG_DIR, { recursive: true });
 
@@ -103,8 +114,10 @@ function connectViaSocks(host, port) {
         const atyp = buf[3];
         let need = 0;
         if (atyp === 1) need = 4 + 4 + 2;
-        else if (atyp === 3) need = 4 + 1 + buf[4] + 2;
-        else if (atyp === 4) need = 4 + 16 + 2;
+        else if (atyp === 3) {
+          if (buf.length < 5) return;
+          need = 4 + 1 + buf[4] + 2;
+        } else if (atyp === 4) need = 4 + 16 + 2;
         else {
           socket.destroy();
           reject(new Error(`socks5 bad atyp ${atyp}`));
@@ -116,6 +129,7 @@ function connectViaSocks(host, port) {
           reject(new Error(`socks5 connect failed code ${buf[1]}`));
           return;
         }
+        socket.setTimeout(0);
         socket.removeAllListeners('data');
         resolve(socket);
       }
@@ -141,6 +155,7 @@ function handleClient(client) {
   };
 
   client.on('error', () => {});
+  client.setTimeout(15000, () => fail('sni timeout'));
 
   client.on('data', (chunk) => {
     if (handled) return;
@@ -152,7 +167,12 @@ function handleClient(client) {
 
     const host = parseSNI(buf);
     if (!host) return;
+    if (!ALLOWED_HOSTS.has(host)) {
+      fail(`sni not allowed: ${host}`);
+      return;
+    }
 
+    client.setTimeout(0);
     handled = true;
     client.pause();
     log(`connect: ${host}:443`);
@@ -183,18 +203,13 @@ function handleClient(client) {
   });
 }
 
-let listening = 0;
-let failed = 0;
-
 function listenOn(host, options) {
   const server = net.createServer(handleClient);
   server.on('error', (err) => {
-    failed++;
     log(`listen ${host}:${LISTEN_PORT} failed: ${err.message}`);
-    if (listening === 0 && failed >= 2) process.exit(1);
+    if (host === LISTEN_HOST) process.exit(1);
   });
   server.listen({ port: LISTEN_PORT, host, ...options }, () => {
-    listening++;
     log(`listening on ${host}:${LISTEN_PORT}`);
   });
 }

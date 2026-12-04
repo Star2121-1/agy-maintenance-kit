@@ -17,6 +17,8 @@
 > 不提供账号、订阅、令牌、节点订阅或任何服务端变更。
 > 使用前请确认符合软件许可协议和所在地法律。
 
+> 安全提示：脚本会修改 `hosts`、结束正在运行的 Antigravity / `language_server`、给二进制打补丁，部分操作需要管理员权限。运行前请保存工作，并先阅读对应脚本和回滚说明。
+
 ## 问题知识库
 
 所有已处理问题都从下面这个索引进入：
@@ -60,10 +62,12 @@
 │  └─ issues\
 │     ├─ 2026-12-02-antigravity-update-recovery.md
 │     ├─ 2026-12-02-gemini-pac-routing.md
+│     ├─ 2026-12-02-hosts-guard.md
 │     ├─ 2026-12-02-steampp-443-bridge.md
 │     ├─ 2026-12-03-gemini-pac-cleared.md
 │     ├─ 2026-12-03-gemini-vbs-launch.md
-│     └─ 2026-12-03-node-panel-auto-monitor.md
+│     ├─ 2026-12-03-node-panel-auto-monitor.md
+│     └─ 2026-12-04-repo-self-review.md
 ├─ Start-Antigravity.ps1
 ├─ Post-Update.ps1
 ├─ patch-language-server.py
@@ -135,6 +139,7 @@ Detected location: CN.
 本仓库使用本地 SNI 透明转发：
 
 - 解析 TLS ClientHello 的 SNI
+- 只允许 `Start-Antigravity.ps1` 中列出的 9 个 Google 域名，其他 SNI 直接拒绝
 - 通过本地 SOCKS5 代理连接真实域名
 - 不替换证书，不拆 TLS
 
@@ -194,6 +199,7 @@ E:\Antigravity\
   proxy\
     sni-proxy.log
     hosts-guard.log
+    hosts-backups\
 ```
 
 本仓库的脚本默认放在 Antigravity 根目录，与 `app` 同级。也可以放在其他目录，但需要保证脚本中的 `$PSScriptRoot` 能找到 `app\Antigravity.exe`，或者自行修改路径。
@@ -247,9 +253,10 @@ bytes 605784
 先退出 Antigravity 和 `language_server`，然后运行：
 
 ```powershell
+$Version = ([version]((Get-Item .\app\Antigravity.exe).VersionInfo.ProductVersion)).ToString(3)
 python .\patch-language-server.py `
   .\app\resources\bin\language_server.exe `
-  .\backup\language_server-2.37.0-original.exe
+  ".\backup\language_server-$Version-original.exe"
 ```
 
 脚本行为：
@@ -257,8 +264,8 @@ python .\patch-language-server.py `
 1. 扫描原始字节签名。
 2. 如果已经打过补丁，输出 `already patched`。
 3. 如果签名不是唯一匹配，拒绝修改。
-4. 首次修改前创建备份。
-5. 修改后再次扫描并校验。
+4. 首次修改前创建备份；备份大小或哈希与当前文件不一致时拒绝修改。
+5. 修改后再次扫描并校验；校验失败时自动恢复备份。
 
 签名参考 Open AG Patcher。**不要手动猜偏移**；版本变化后应更新签名，而不是强行写入。
 
@@ -315,7 +322,7 @@ curl.exe -s -o NUL -w "%{http_code}`n" --max-time 20 `
 powershell -NoProfile -ExecutionPolicy Bypass -File .\Set-SteamPP-Coexist.ps1
 ```
 
-脚本会把 Steam++ 的 `SystemProxyIp` 改为 `127.0.0.1`，并备份原配置。
+脚本会把 Steam++ 的 `SystemProxyIp` 改为 `127.0.0.1`。首次运行创建 `ProxySettings.json.bak-antigravity`；如果该备份已存在，后续运行会生成带时间戳的副本，不覆盖原始备份。
 
 也可以在 Steam++ 界面中手动设置：
 
@@ -394,12 +401,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Start-Antigravity.ps1
 
 脚本会：
 
-- 可选调用 `proxy\Start-Proxy.ps1`
-- 检查并补 hosts 段
-- 启动 `sni-proxy.js`
+- 先校验 `app\Antigravity.exe` 是否存在
+- 可选调用 `proxy\Start-Proxy.ps1`，并确认 `127.0.0.1:17897` 已监听
+- 检查并补 hosts 段（读失败时中止，不覆盖原文件）
+- 启动 `sni-proxy.js`，并确认 `127.0.0.2:443` 已监听；失败时恢复 hosts 备份
 - 检测并启动 Steam++ 443 -> 444 桥接（如果 Steam++ 在 444）
 - 启动 `hosts-guard.ps1`
+- **结束正在运行的 Antigravity / `language_server`**
 - 用本地代理和中文参数启动 Antigravity
+
+运行前请保存未保存的工作。
 
 ### 7. 更新后恢复
 
@@ -449,16 +460,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Post-Update.ps1
 ## 回滚
 
 1. 退出 Antigravity 和 `language_server`。
-2. 恢复原始后端：
+2. 恢复原始后端。选择与当前版本匹配的备份：
 
 ```powershell
-Copy-Item .\backup\language_server-2.37.0-original.exe `
+$Version = ([version]((Get-Item .\app\Antigravity.exe).VersionInfo.ProductVersion)).ToString(3)
+Copy-Item ".\backup\language_server-$Version-original.exe" `
   .\app\resources\bin\language_server.exe -Force
 ```
 
 3. 删除 hosts 中的 Antigravity 段。
 4. 停止 `sni-proxy.js` 和 `hosts-guard.ps1`。
-5. 恢复 Steam++ 配置备份 `ProxySettings.json.bak-antigravity`。
+5. 恢复 Steam++ 配置备份 `ProxySettings.json.bak-antigravity`；如果没有该文件，使用最近的 `ProxySettings.json.bak-antigravity-*`。
 
 ## 隐私与仓库卫生
 

@@ -34,6 +34,15 @@ function Get-Block {
         "`r`n# antigravity-sni-proxy end`r`n"
 }
 
+function Backup-Hosts {
+    $backupDir = Join-Path $LogDir 'hosts-backups'
+    New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+    $backup = Join-Path $backupDir ('hosts-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '.bak')
+    [IO.File]::Copy($HostsFile, $backup, $true)
+    Write-Log "hosts backup: $backup"
+    return $backup
+}
+
 function Test-LocalPort {
     param([int]$Port)
     $client = New-Object Net.Sockets.TcpClient
@@ -82,7 +91,13 @@ while ($true) {
         if (-not $complete) {
             $text = [regex]::Replace($text, '(?s)\r?\n?# antigravity-sni-proxy start.*?# antigravity-sni-proxy end\r?\n?', '')
             $next = $text.TrimEnd() + "`r`n`r`n" + $block
-            [IO.File]::WriteAllText($HostsFile, $next, (New-Object Text.UTF8Encoding($false)))
+            $backup = Backup-Hosts
+            $encoding = New-Object Text.UTF8Encoding($false)
+            [IO.File]::WriteAllText($HostsFile, $next, $encoding)
+            if ([IO.File]::ReadAllText($HostsFile, $encoding) -ne $next) {
+                [IO.File]::Copy($backup, $HostsFile, $true)
+                throw 'hosts read-back mismatch; restored from backup'
+            }
             Write-Log 'hosts block restored'
         }
     } catch {

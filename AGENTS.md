@@ -33,15 +33,19 @@
 
 6. 记录回滚方法。
 
-7. 提交并推送到 GitHub：
+7. 提交并推送到 GitHub。只暂存本次修改的文件，不要使用 `git add .`：
 
    ```powershell
    git status --short
    git diff --stat
-   git add .
+   git add path1 path2   # 替换为本次实际修改的文件，不要用 git add .
+   git diff --cached --stat
+   git diff --cached
    git commit -m "docs: record <问题简述>"
    git push
    ```
+
+   提交前检查暂存区，确认没有账号、Cookie、令牌、订阅、真实节点、日志、二进制或密钥。可选用 `gitleaks` / GitHub secret scanning。
 
    如果 `gh` / `git` 被 Steam++ 的本地 TLS 证书影响，使用专用代理：
 
@@ -55,8 +59,10 @@
 ```markdown
 # 标题
 
+- ID：
 - 日期：
 - 状态：
+- 最后验证：
 - 关键词：
 - 相关：
 
@@ -74,8 +80,8 @@
 
 ## 备选方案
 
-| 方案 | 优点 | 缺点 | 是否采用 |
-|---|---|---|---|
+| 方案 | 优点 | 缺点 | 是否采用 | 未采用原因 |
+|---|---|---|---|---|
 
 ## 回滚
 
